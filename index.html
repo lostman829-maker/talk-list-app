@@ -145,7 +145,15 @@ $("#addPersonBtn").onclick=addPersonFromInput;$("#newPersonInput").addEventListe
 $("#addForm").onsubmit=e=>{e.preventDefault();const title=$("#titleInput").value.trim(),memo=$("#memoInput").value.trim(),url=$("#urlInput").value.trim();if(!title)return;if(url&&!validUrl(url)){toast("URLを確認してください");return}const snapshot=JSON.stringify(items);const editing=$("#addForm").dataset.editing;const buildRecips=prev=>people.filter(p=>formSelected.has(p.id)).map(p=>{const old=(prev||[]).find(r=>r.personId===p.id);return old?{personId:p.id,completed:!!old.completed,completedAt:old.completedAt||null}:{personId:p.id,completed:false,completedAt:null}});if(editing){const i=items.find(x=>x.id===editing);if(i){i.title=title;i.memo=memo;i.url=url;i.images=formImages;i.recipients=buildRecips(i.recipients);i.updatedAt=now()}}else{const t=now();items.push({id:uid(),title,memo,url,images:formImages,recipients:buildRecips([]),createdAt:t,updatedAt:t,completed:false,completedAt:null})}if(!save()){items=JSON.parse(snapshot);toast("保存できなかったため、変更を元に戻しました",2600);return}if(editing)delete $("#addForm").dataset.editing;formImages=[];toast(editing?"更新しました":"追加しました");show("homeView")};
 document.addEventListener("click",e=>{const row=e.target.closest(".item");if(!row)return;const id=row.dataset.id;if(e.target.closest('[data-action="toggle"]'))toggleItem(id);else if(e.target.closest('[data-action="detail"]'))openDetail(id)});
 document.addEventListener("pointerdown",e=>{const b=e.target.closest("button");if(!b)return;const rect=b.getBoundingClientRect();const r=document.createElement("span");r.className="ripple";r.style.left=(e.clientX-rect.left)+"px";r.style.top=(e.clientY-rect.top)+"px";b.appendChild(r);setTimeout(()=>r.remove(),470)},{passive:true});
-if("serviceWorker"in navigator)window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+if("serviceWorker"in navigator){
+  let refreshing=false;
+  navigator.serviceWorker.addEventListener("controllerchange",()=>{if(refreshing)return;refreshing=true;location.reload()});
+  window.addEventListener("load",()=>{navigator.serviceWorker.register("./sw.js").then(reg=>{
+    const check=()=>{reg.update().catch(()=>{})};
+    check();
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});
+  }).catch(()=>{})});
+}
 renderFilterOptions();
 renderHome();
 })();
