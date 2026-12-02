@@ -144,7 +144,7 @@ const KEY="talkListApp.items.v2";let items=load(),currentId=null;
 const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView","dataView","dupView","peopleView","personDelView"].map(id=>$("#"+id));
 function load(){try{const arr=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(arr))return[];arr.forEach(i=>{if(!Array.isArray(i.images))i.images=[];if(!Array.isArray(i.recipients))i.recipients=[];i.recipients.forEach(r=>{r.completed=!!r.completed;if(r.completedAt===undefined)r.completedAt=null})});return arr}catch(e){return[]}}
 const PKEY="talkListApp.people.v1";
-const APP_VERSION="v17";
+const APP_VERSION="v18";
 function loadPeople(){try{const a=JSON.parse(localStorage.getItem(PKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&p.id&&p.name):[]}catch(e){return[]}}
 let people=loadPeople(),personFilter="all",formSelected=new Set();
 function savePeople(){try{localStorage.setItem(PKEY,JSON.stringify(people));return true}catch(e){toast("相手の保存に失敗しました",2600);return false}}
@@ -291,6 +291,7 @@ function handleBackupFile(file){
 function stripBullet(line){
   let s=line.replace(/^\s+/,"");
   s=s.replace(/^[・•●○◦▪▸□☐]\s*/,"");
+  s=s.replace(/^\[( |x|X)\](\s+|$)/,"");
   s=s.replace(/^[-*+–—]\s+/,"");
   s=s.replace(/^\d+[.、)]\s+/,"");
   return s;
