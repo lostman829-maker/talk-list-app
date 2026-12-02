@@ -20,7 +20,8 @@ button,input,textarea{font:inherit}button{border:0;background:none;color:inherit
 .item{display:flex;align-items:flex-start;gap:12px;padding:15px 14px;border-bottom:1px solid var(--line);min-height:68px;animation:rise .18s ease-out}.item:last-child{border-bottom:0}
 .check{width:25px;height:25px;border:2px solid #b8b8bd;border-radius:50%;flex:0 0 25px;margin-top:1px;cursor:pointer;display:grid;place-items:center;transition:.16s}.check.done{background:var(--green);border-color:var(--green);color:#fff;transform:scale(1.02)}.check.done::after{content:"✓";font-size:14px;font-weight:800;animation:pop .18s ease-out}
 .item-main{min-width:0;flex:1;cursor:pointer}.title{font-size:16px;line-height:1.4;font-weight:520;overflow-wrap:anywhere}.meta{display:flex;gap:8px;align-items:center;margin-top:5px;color:var(--sub);font-size:12px}.memo-dot{width:4px;height:4px;background:#c7c7cc;border-radius:50%}
-.empty{text-align:center;padding:52px 20px;color:var(--sub)}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.empty{text-align:center;padding:52px 20px;color:var(--sub)}
+.appver{text-align:center;color:var(--sub);font-size:11px;padding:12px 0 2px;opacity:.75}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
 .fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:10;width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;font-size:34px;line-height:1;box-shadow:0 7px 24px rgba(0,122,255,.28);cursor:pointer;transition:transform .12s}.fab:active{transform:scale(.92)}
 .view{display:none}.view.active{display:block}.back{font-size:17px;color:var(--blue);cursor:pointer;padding:5px 0}
 .form-card{background:var(--card);border-radius:18px;overflow:hidden;margin-top:10px}.field{padding:16px;border-bottom:1px solid var(--line)}.field:last-child{border-bottom:0}.label{display:block;color:var(--sub);font-size:12px;margin-bottom:7px;font-weight:600}
@@ -67,11 +68,13 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
   <div class="toolbar"><button class="pill active" id="addTopBtn">＋ 話題を追加</button><select class="filter-select personFilterSel" aria-label="話す相手で絞り込み"></select></div>
   <div class="section-title">未完了</div>
   <div id="activeList" class="list"></div>
+  <div class="appver"></div>
 </section>
 <section id="completedView" class="view">
   <div class="toolbar"><select class="filter-select personFilterSel" aria-label="話す相手で絞り込み"></select></div>
   <div class="section-title">完了済み</div>
   <div id="completedList" class="list"></div>
+  <div class="appver"></div>
 </section>
 <section id="addView" class="view">
   <div class="section-title">新しい話題</div>
@@ -100,6 +103,7 @@ const KEY="talkListApp.items.v2";let items=load(),currentId=null;
 const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView"].map(id=>$("#"+id));
 function load(){try{const arr=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(arr))return[];arr.forEach(i=>{if(!Array.isArray(i.images))i.images=[];if(!Array.isArray(i.recipients))i.recipients=[];i.recipients.forEach(r=>{r.completed=!!r.completed;if(r.completedAt===undefined)r.completedAt=null})});return arr}catch(e){return[]}}
 const PKEY="talkListApp.people.v1";
+const APP_VERSION="v12";
 function loadPeople(){try{const a=JSON.parse(localStorage.getItem(PKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&p.id&&p.name):[]}catch(e){return[]}}
 let people=loadPeople(),personFilter="all",formSelected=new Set();
 function savePeople(){try{localStorage.setItem(PKEY,JSON.stringify(people));return true}catch(e){toast("相手の保存に失敗しました",2600);return false}}
@@ -154,6 +158,7 @@ if("serviceWorker"in navigator){
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")check()});
   }).catch(()=>{})});
 }
+document.querySelectorAll(".appver").forEach(el=>el.textContent=APP_VERSION);
 renderFilterOptions();
 renderHome();
 })();
