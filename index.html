@@ -17,7 +17,7 @@ button,input,textarea{font:inherit}button{border:0;background:none;color:inherit
 .app{min-height:100svh;padding-bottom:96px}.header{position:sticky;top:0;z-index:5;background:rgba(242,242,247,.9);backdrop-filter:saturate(180%) blur(18px);padding:calc(env(safe-area-inset-top) + 14px) 18px 12px;border-bottom:1px solid rgba(0,0,0,.04)}
 .header-row{display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:34px;line-height:1.1;margin:0;font-weight:760;letter-spacing:-.8px}.sub{color:var(--sub);font-size:13px;margin-top:5px}
 .content{max-width:720px;margin:0 auto;padding:8px 16px}.section-title{font-size:13px;font-weight:650;color:var(--sub);padding:12px 4px 7px}.list{background:var(--card);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.03)}
-.item{position:relative;animation:rise .18s ease-out}.item-body{display:flex;align-items:flex-start;gap:12px;padding:15px 14px;border-bottom:1px solid var(--line);min-height:68px;background:var(--card);position:relative;z-index:1;transition:transform .18s ease;touch-action:pan-y}.item:last-child .item-body{border-bottom:0}.item-body.swiping{transition:none}.del-action{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;font-size:15px;font-weight:600;z-index:0;cursor:pointer}
+.item{position:relative;animation:rise .18s ease-out}.item-body{display:flex;align-items:flex-start;gap:12px;padding:15px 14px;border-bottom:1px solid var(--line);min-height:68px;background:var(--card);position:relative;z-index:1;transition:transform .18s ease;touch-action:pan-y}.item:last-child .item-body{border-bottom:0}.item-body.swiping{transition:none}.del-action{position:absolute;top:0;right:0;bottom:0;width:84px;background:#ff3b30;color:#fff;z-index:0;cursor:pointer;display:flex;align-items:center;justify-content:center;text-align:center;padding:0;-webkit-appearance:none;appearance:none}.del-label{color:#fff;-webkit-text-fill-color:#fff;font-size:15px;font-weight:600;line-height:1;position:relative;z-index:1;pointer-events:none}
 .check{width:25px;height:25px;border:2px solid #b8b8bd;border-radius:50%;flex:0 0 25px;margin-top:1px;cursor:pointer;display:grid;place-items:center;transition:.16s}.check.done{background:var(--green);border-color:var(--green);color:#fff;transform:scale(1.02)}.check.done::after{content:"✓";font-size:14px;font-weight:800;animation:pop .18s ease-out}
 .item-main{min-width:0;flex:1;cursor:pointer}.title{font-size:16px;line-height:1.4;font-weight:520;overflow-wrap:anywhere}.meta{display:flex;gap:8px;align-items:center;margin-top:5px;color:var(--sub);font-size:12px}.memo-dot{width:4px;height:4px;background:#c7c7cc;border-radius:50%}
 .empty{text-align:center;padding:52px 20px;color:var(--sub)}
@@ -92,20 +92,26 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
   </form>
 </section>
 <section id="detailView" class="view"><div id="detailCard" class="detail-card"></div></section>
-<section id="dataView" class="view"><div class="card">
-<div class="label">データの管理</div>
+<section id="dataView" class="view">
+<div class="card" style="margin-bottom:14px">
+<div class="label">バックアップ・復元</div>
 <p class="hint">バックアップはJSONファイルに書き出します。話題・メモ・URL・画像・相手・完了状態・日付を含みます。画像も含まれるため、ファイルサイズが大きくなる場合があります。</p>
 <button class="primary block" id="exportBtn">バックアップを書き出す</button>
 <button class="secondary block" id="importBtn">バックアップを読み込む</button>
-<p class="hint">読み込みは「既存データに追加」です。タイトルが同じ話題がある場合は、取り込む前に確認画面が出ます。</p>
-<div class="label" style="margin-top:22px">相手の管理</div>
+<p class="hint">読み込みは「既存データに追加」です（置き換えはしません）。タイトルが同じ話題がある場合は、取り込む前に確認画面が出ます。</p>
+</div>
+<div class="card" style="margin-bottom:14px">
+<div class="label">相手の管理</div>
 <p class="hint">人物の削除ができます。削除しても話題自体は残り、その人物との紐付けだけが解除されます。</p>
 <button class="secondary block" id="managePeopleBtn2">相手を管理する</button>
-<div class="label" style="margin-top:22px">メモ帳から取り込む</div>
+</div>
+<div class="card">
+<div class="label">メモ帳から追加</div>
 <p class="hint">メモ帳の文章を貼り付けると、1行を1つの話題として追加します。空行は無視し、行頭の箇条書き記号（・、□など）は取り除きます。文章そのものは変更しません。</p>
 <textarea id="memoPaste" rows="8" placeholder="ここにメモ帳の文章を貼り付け"></textarea>
 <button class="primary block" id="memoImportBtn">貼り付けた内容を取り込む</button>
-</div></section>
+</div>
+</section>
 <section id="dupView" class="view">
 <div class="card" style="margin-bottom:12px"><div class="label">同じタイトルの話題があります</div><p class="hint">話題ごとに、どう取り込むか選んでください。</p></div>
 <div id="dupList"></div>
@@ -138,7 +144,7 @@ const KEY="talkListApp.items.v2";let items=load(),currentId=null;
 const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView","dataView","dupView","peopleView","personDelView"].map(id=>$("#"+id));
 function load(){try{const arr=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(arr))return[];arr.forEach(i=>{if(!Array.isArray(i.images))i.images=[];if(!Array.isArray(i.recipients))i.recipients=[];i.recipients.forEach(r=>{r.completed=!!r.completed;if(r.completedAt===undefined)r.completedAt=null})});return arr}catch(e){return[]}}
 const PKEY="talkListApp.people.v1";
-const APP_VERSION="v15";
+const APP_VERSION="v16";
 function loadPeople(){try{const a=JSON.parse(localStorage.getItem(PKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&p.id&&p.name):[]}catch(e){return[]}}
 let people=loadPeople(),personFilter="all",formSelected=new Set();
 function savePeople(){try{localStorage.setItem(PKEY,JSON.stringify(people));return true}catch(e){toast("相手の保存に失敗しました",2600);return false}}
@@ -168,7 +174,7 @@ function toast(msg,ms=1500){const el=$("#toast");el.textContent=msg;el.classList
 function show(view){views.forEach(v=>v.classList.remove("active"));$("#"+view).classList.add("active");const home=view==="homeView"||view==="completedView";$("#homeHeader").style.display=home?"flex":"none";$("#subHeader").style.display=home?"none":"block";$("#fab").style.display=view==="homeView"?"block":"none";if(view==="homeView")renderHome();if(view==="completedView")renderCompleted()}
 function renderHome(){const a=items.filter(x=>visibleForFilter(x)&&!doneForFilter(x)).sort((a,b)=>new Date(b.createdAt)-new Date(a.createdAt));$("#countLabel").textContent=a.length?`${a.length}件`:"";$("#activeList").innerHTML=a.length?a.map(itemHTML).join(""):`<div class="empty"><strong>まだ話すことはありません</strong><span>思いついたら＋から追加できます。</span></div>`}
 function renderCompleted(){const d=items.filter(x=>visibleForFilter(x)&&doneForFilter(x)).sort((a,b)=>new Date(doneAt(b))-new Date(doneAt(a)));$("#completedList").innerHTML=d.length?d.map(itemHTML).join(""):`<div class="empty"><strong>完了済みはありません</strong><span>話し終わった話題はチェックするとここへ移動します。</span></div>`}
-function itemHTML(i){const memo=i.memo?`<span class="memo-dot"></span><span>メモあり</span>`:"";const imgs=i.images&&i.images.length?`<span class="memo-dot"></span><span>画像${i.images.length}枚</span>`:"";const recips=i.recipients&&i.recipients.length?`<span class="memo-dot"></span><span>${esc(i.recipients.slice(0,3).map(r=>personName(r.personId)).join("・"))}${i.recipients.length>3?` 他${i.recipients.length-3}人`:""}</span>`:"";const done=doneForFilter(i);return `<div class="item" data-id="${i.id}"><button class="del-action" data-action="delete">削除</button><div class="item-body"><button class="check ${done?"done":""}" data-action="toggle" aria-label="${done?"未完了に戻す":"完了にする"}"></button><div class="item-main" data-action="detail"><div class="title">${esc(i.title)}</div><div class="meta"><span>${formatDate(i.createdAt)}</span>${memo}${imgs}${recips}</div></div></div></div>`}
+function itemHTML(i){const memo=i.memo?`<span class="memo-dot"></span><span>メモあり</span>`:"";const imgs=i.images&&i.images.length?`<span class="memo-dot"></span><span>画像${i.images.length}枚</span>`:"";const recips=i.recipients&&i.recipients.length?`<span class="memo-dot"></span><span>${esc(i.recipients.slice(0,3).map(r=>personName(r.personId)).join("・"))}${i.recipients.length>3?` 他${i.recipients.length-3}人`:""}</span>`:"";const done=doneForFilter(i);return `<div class="item" data-id="${i.id}"><button class="del-action" data-action="delete"><span class="del-label">削除</span></button><div class="item-body"><button class="check ${done?"done":""}" data-action="toggle" aria-label="${done?"未完了に戻す":"完了にする"}"></button><div class="item-main" data-action="detail"><div class="title">${esc(i.title)}</div><div class="meta"><span>${formatDate(i.createdAt)}</span>${memo}${imgs}${recips}</div></div></div></div>`}
 function openAdd(){$("#addForm").reset();delete $("#addForm").dataset.editing;formImages=[];renderFormImages();formSelected=new Set();renderFormRecipients();show("addView");setTimeout(()=>$("#titleInput").focus(),40)}
 function openDetail(id){currentId=id;const i=items.find(x=>x.id===id);if(!i)return show("homeView");const url=validUrl(i.url)?`<a class="url" href="${esc(i.url)}" target="_blank" rel="noopener noreferrer">${esc(i.url)}</a>`:"";const imgs=i.images||[];const imgSection=`<div class="img-grid">${imgs.map((im,idx)=>thumbHTML(im,idx,"data-del-img")).join("")}</div><div class="img-actions"><button class="pill" id="detailPickPhoto">写真を選ぶ</button><button class="pill" id="detailTakePhoto">カメラで撮る</button></div>`;const recips=i.recipients||[];const recipSection=recips.length?`<div style="margin-top:18px"><div class="label">話す相手</div>${recips.map(r=>`<div class="person-row"><div><div class="person-name">${esc(personName(r.personId))}</div><div class="person-status">${r.completed?`完了${r.completedAt?"（"+formatDate(r.completedAt)+"）":""}`:"未完了"}</div></div><button class="pill" data-toggle-recip="${r.personId}">${r.completed?"未完了に戻す":"完了にする"}</button></div>`).join("")}</div>`:`<div style="margin-top:18px"><div class="label">話す相手</div><div style="color:var(--sub);font-size:14px">未設定</div></div>`;const allDone=recips.length?recips.every(r=>r.completed):!!i.completed;$("#detailCard").innerHTML=`<div class="detail-title">${esc(i.title)}</div>${i.memo?`<div class="detail-memo">${esc(i.memo)}</div>`:""}${url}${imgSection}${recipSection}<div class="dates">追加日：${formatDate(i.createdAt)}<br>更新日：${formatDate(i.updatedAt)}</div><div class="actions"><button class="primary" id="toggleDetail">${recips.length?(allDone?"全員未完了に戻す":"全員完了にする"):(i.completed?"未完了に戻す":"完了にする")}</button><button class="secondary" id="editDetail">編集</button></div><div class="actions"><button class="danger" id="deleteDetail">削除</button></div>`;$("#toggleDetail").onclick=()=>{if(recips.length)toggleAllRecipients(id);else toggleItem(id)};$("#detailCard").querySelectorAll("[data-toggle-recip]").forEach(b=>b.onclick=()=>toggleRecipient(id,b.dataset.toggleRecip));$("#editDetail").onclick=()=>editItem(id);$("#deleteDetail").onclick=()=>{if(confirm("この話題を削除しますか？")){items=items.filter(x=>x.id!==id);save();toast("削除しました");show("homeView")}};$("#detailPickPhoto").onclick=()=>{imageTarget="detail";$("#photoInput").click()};$("#detailTakePhoto").onclick=()=>{imageTarget="detail";$("#cameraInput").click()};$("#detailCard").querySelectorAll("[data-del-img]").forEach(b=>b.onclick=()=>{const idx=+b.dataset.delImg;if(confirm("この画像を削除しますか？")){const removed=i.images[idx],prevUpd=i.updatedAt;i.images.splice(idx,1);i.updatedAt=now();if(!save()){i.images.splice(idx,0,removed);i.updatedAt=prevUpd;toast("保存できなかったため、削除を元に戻しました",2600);openDetail(id);return}toast("画像を削除しました");openDetail(id)}});$("#detailCard").querySelectorAll("[data-zoom-idx]").forEach(t=>t.onclick=()=>{const im=i.images[+t.dataset.zoomIdx];if(im)openLightbox(im.data)});show("detailView")}
 function editItem(id){const i=items.find(x=>x.id===id);if(!i)return;$("#titleInput").value=i.title;$("#memoInput").value=i.memo||"";$("#urlInput").value=i.url||"";formImages=(i.images||[]).slice();renderFormImages();formSelected=new Set((i.recipients||[]).map(r=>r.personId));renderFormRecipients();$("#addForm").dataset.editing=id;show("addView");$("#titleInput").focus()}
@@ -382,7 +388,13 @@ function deletePerson(){
   if(!p){pendingPersonDelete=null;renderPeople();show("peopleView");return}
   const snapI=JSON.stringify(items),snapP=JSON.stringify(people);
   people=people.filter(x=>x.id!==pid);
-  items.forEach(i=>{if(i.recipients)i.recipients=i.recipients.filter(r=>r.personId!==pid)});
+  items.forEach(i=>{
+    if(!i.recipients||!i.recipients.some(r=>r.personId===pid))return;
+    const wasDone=i.recipients.every(r=>r.completed);
+    const removedAts=i.recipients.filter(r=>r.personId===pid&&r.completedAt).map(r=>r.completedAt).sort();
+    i.recipients=i.recipients.filter(r=>r.personId!==pid);
+    if(i.recipients.length===0){i.completed=wasDone;i.completedAt=wasDone?(i.completedAt||removedAts[removedAts.length-1]||now()):null}
+  });
   if(!writeAll(items,people)){items=JSON.parse(snapI);people=JSON.parse(snapP);toast("削除を保存できなかったため、元に戻しました",2800);return}
   if(personFilter===pid)personFilter="all";
   formSelected.delete(pid);
