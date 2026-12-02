@@ -21,7 +21,8 @@ button,input,textarea{font:inherit}button{border:0;background:none;color:inherit
 .check{width:25px;height:25px;border:2px solid #b8b8bd;border-radius:50%;flex:0 0 25px;margin-top:1px;cursor:pointer;display:grid;place-items:center;transition:.16s}.check.done{background:var(--green);border-color:var(--green);color:#fff;transform:scale(1.02)}.check.done::after{content:"✓";font-size:14px;font-weight:800;animation:pop .18s ease-out}
 .item-main{min-width:0;flex:1;cursor:pointer}.title{font-size:16px;line-height:1.4;font-weight:520;overflow-wrap:anywhere}.meta{display:flex;gap:8px;align-items:center;margin-top:5px;color:var(--sub);font-size:12px}.memo-dot{width:4px;height:4px;background:#c7c7cc;border-radius:50%}
 .empty{text-align:center;padding:52px 20px;color:var(--sub)}
-.appver{text-align:center;color:var(--sub);font-size:11px;padding:12px 0 2px;opacity:.75}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.appver{text-align:center;color:var(--sub);font-size:11px;padding:12px 0 2px;opacity:.75}
+.block{width:100%;margin-top:10px}.hint{color:var(--sub);font-size:13px;line-height:1.6;margin:8px 0}.cmp{font-size:13px;color:var(--sub);line-height:1.7}.choice-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
 .fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:10;width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;font-size:34px;line-height:1;box-shadow:0 7px 24px rgba(0,122,255,.28);cursor:pointer;transition:transform .12s}.fab:active{transform:scale(.92)}
 .view{display:none}.view.active{display:block}.back{font-size:17px;color:var(--blue);cursor:pointer;padding:5px 0}
 .form-card{background:var(--card);border-radius:18px;overflow:hidden;margin-top:10px}.field{padding:16px;border-bottom:1px solid var(--line)}.field:last-child{border-bottom:0}.label{display:block;color:var(--sub);font-size:12px;margin-bottom:7px;font-weight:600}
@@ -59,7 +60,7 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
 <header class="header">
   <div id="homeHeader" class="header-row">
     <div><h1 id="pageTitle">話すこと</h1><div class="sub" id="countLabel"></div></div>
-    <button class="back" id="completedBtn">完了済み</button>
+    <div style="display:flex;gap:8px"><button class="back" id="dataBtn">データ</button><button class="back" id="completedBtn">完了済み</button></div>
   </div>
   <div id="subHeader" style="display:none"><button class="back" id="backBtn">‹ 戻る</button></div>
 </header>
@@ -90,20 +91,37 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
   </form>
 </section>
 <section id="detailView" class="view"><div id="detailCard" class="detail-card"></div></section>
+<section id="dataView" class="view"><div class="card">
+<div class="label">データの管理</div>
+<p class="hint">バックアップはJSONファイルに書き出します。話題・メモ・URL・画像・相手・完了状態・日付を含みます。画像も含まれるため、ファイルサイズが大きくなる場合があります。</p>
+<button class="primary block" id="exportBtn">バックアップを書き出す</button>
+<button class="secondary block" id="importBtn">バックアップを読み込む</button>
+<p class="hint">読み込みは「既存データに追加」です。タイトルが同じ話題がある場合は、取り込む前に確認画面が出ます。</p>
+<div class="label" style="margin-top:22px">メモ帳から取り込む</div>
+<p class="hint">メモ帳の文章を貼り付けると、1行を1つの話題として追加します。空行は無視し、行頭の箇条書き記号（・、□など）は取り除きます。文章そのものは変更しません。</p>
+<textarea id="memoPaste" rows="8" placeholder="ここにメモ帳の文章を貼り付け"></textarea>
+<button class="primary block" id="memoImportBtn">貼り付けた内容を取り込む</button>
+</div></section>
+<section id="dupView" class="view">
+<div class="card" style="margin-bottom:12px"><div class="label">同じタイトルの話題があります</div><p class="hint">話題ごとに、どう取り込むか選んでください。</p></div>
+<div id="dupList"></div>
+<div class="card"><button class="primary block" id="dupApply">この内容で取り込む</button><button class="secondary block" id="dupCancel">キャンセル</button></div>
+</section>
 </main>
 <button class="fab" id="fab" aria-label="話題を追加">＋</button>
 <input type="file" id="photoInput" accept="image/*" multiple hidden>
 <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+<input type="file" id="backupFile" accept=".json,application/json" hidden>
 <div id="lightbox" class="lightbox"><button class="lightbox-close" id="lightboxClose" aria-label="閉じる">✕</button><img id="lightboxImg" alt="添付画像の拡大表示"></div>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </div>
 <script>
 (()=>{"use strict";
 const KEY="talkListApp.items.v2";let items=load(),currentId=null;
-const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView"].map(id=>$("#"+id));
+const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView","dataView","dupView"].map(id=>$("#"+id));
 function load(){try{const arr=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(arr))return[];arr.forEach(i=>{if(!Array.isArray(i.images))i.images=[];if(!Array.isArray(i.recipients))i.recipients=[];i.recipients.forEach(r=>{r.completed=!!r.completed;if(r.completedAt===undefined)r.completedAt=null})});return arr}catch(e){return[]}}
 const PKEY="talkListApp.people.v1";
-const APP_VERSION="v12";
+const APP_VERSION="v13";
 function loadPeople(){try{const a=JSON.parse(localStorage.getItem(PKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&p.id&&p.name):[]}catch(e){return[]}}
 let people=loadPeople(),personFilter="all",formSelected=new Set();
 function savePeople(){try{localStorage.setItem(PKEY,JSON.stringify(people));return true}catch(e){toast("相手の保存に失敗しました",2600);return false}}
@@ -159,6 +177,116 @@ if("serviceWorker"in navigator){
   }).catch(()=>{})});
 }
 document.querySelectorAll(".appver").forEach(el=>el.textContent=APP_VERSION);
+
+// ===== Data import / export =====
+let pendingImport=null;
+function exportBackup(){
+  const data={app:"talk-list-app",formatVersion:1,exportedAt:now(),
+    people:people.map(p=>({id:p.id,name:p.name,createdAt:p.createdAt||null,hidden:!!p.hidden})),
+    topics:items.map(i=>({id:i.id,title:i.title,memo:i.memo||"",url:i.url||"",createdAt:i.createdAt,updatedAt:i.updatedAt,completed:!!i.completed,completedAt:i.completedAt||null,
+      images:(i.images||[]).map(im=>({id:im.id,data:im.data,w:im.w||0,h:im.h||0,addedAt:im.addedAt||null})),
+      recipients:(i.recipients||[]).map(r=>({personId:r.personId,completed:!!r.completed,completedAt:r.completedAt||null}))}))};
+  const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+  const d=new Date(),pad=n=>String(n).padStart(2,"0");
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="talk-list-backup-"+d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"-"+pad(d.getHours())+pad(d.getMinutes())+".json";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("バックアップを書き出しました");
+}
+function normalizeImportedTopic(raw){
+  if(!raw||typeof raw.title!=="string"||!raw.title.trim())return null;
+  const ca=typeof raw.createdAt==="string"?raw.createdAt:now();
+  return {title:raw.title,memo:typeof raw.memo==="string"?raw.memo:"",url:typeof raw.url==="string"?raw.url:"",
+    createdAt:ca,updatedAt:typeof raw.updatedAt==="string"?raw.updatedAt:ca,
+    completed:!!raw.completed,completedAt:raw.completedAt||null,
+    images:(Array.isArray(raw.images)?raw.images:[]).filter(im=>im&&typeof im.data==="string"&&im.data.indexOf("data:image/")===0).map(im=>({id:typeof im.id==="string"?im.id:uid(),data:im.data,w:im.w||0,h:im.h||0,addedAt:im.addedAt||ca})),
+    recipients:(Array.isArray(raw.recipients)?raw.recipients:[]).filter(r=>r&&typeof r.personId==="string").map(r=>({personId:r.personId,completed:!!r.completed,completedAt:r.completedAt||null}))};
+}
+function writeAll(newItems,newPeople){
+  const oldI=localStorage.getItem(KEY),oldP=localStorage.getItem(PKEY);
+  try{localStorage.setItem(PKEY,JSON.stringify(newPeople));localStorage.setItem(KEY,JSON.stringify(newItems));return true}
+  catch(e){try{if(oldP===null)localStorage.removeItem(PKEY);else localStorage.setItem(PKEY,oldP)}catch(_){}try{if(oldI===null)localStorage.removeItem(KEY);else localStorage.setItem(KEY,oldI)}catch(_){}return false}
+}
+function planImport(data){
+  const bPeople=(Array.isArray(data.people)?data.people:[]).filter(p=>p&&typeof p.id==="string"&&typeof p.name==="string"&&p.name);
+  const topics=(Array.isArray(data.topics)?data.topics:[]).map(normalizeImportedTopic).filter(Boolean);
+  const adds=[],dups=[];
+  for(const t of topics){const ex=items.find(i=>i.title===t.title);if(ex)dups.push({existing:ex,incoming:t,choice:"keep"});else adds.push(t)}
+  return {bPeople,adds,dups};
+}
+function executeImport(plan){
+  const newPeople=people.slice(),idMap={};
+  for(const bp of plan.bPeople){
+    const ex=newPeople.find(p=>p.name===bp.name);
+    if(ex)idMap[bp.id]=ex.id;
+    else{const np={id:uid(),name:bp.name,createdAt:bp.createdAt||now(),hidden:!!bp.hidden};newPeople.push(np);idMap[bp.id]=np.id}
+  }
+  const remap=t=>({id:uid(),title:t.title,memo:t.memo,url:t.url,images:t.images,
+    recipients:t.recipients.map(r=>idMap[r.personId]?{personId:idMap[r.personId],completed:r.completed,completedAt:r.completedAt}:null).filter(Boolean),
+    createdAt:t.createdAt,updatedAt:t.updatedAt,completed:t.completed,completedAt:t.completedAt});
+  const newItems=items.slice();let added=0,replaced=0,skipped=0;
+  for(const t of plan.adds){newItems.push(remap(t));added++}
+  for(const d of plan.dups){
+    if(d.choice==="use"){const idx=newItems.findIndex(i=>i.id===d.existing.id);const rt=remap(d.incoming);rt.id=d.existing.id;if(idx>=0)newItems[idx]=rt;replaced++}
+    else if(d.choice==="both"){newItems.push(remap(d.incoming));added++}
+    else skipped++;
+  }
+  if(!writeAll(newItems,newPeople)){toast("取り込めませんでした（容量不足の可能性があります）。既存データは変更されていません",3200);return false}
+  items=newItems;people=newPeople;pendingImport=null;
+  toast("取り込みました（追加"+added+"件・置き換え"+replaced+"件・スキップ"+skipped+"件）",2800);
+  show("homeView");return true;
+}
+function summarizeTopic(t,nameOf){
+  const recips=t.recipients||[];
+  const done=recips.length?recips.every(r=>r.completed):!!t.completed;
+  const who=recips.length?recips.map(r=>nameOf(r.personId)).join("、"):"未設定";
+  return "更新日："+formatDate(t.updatedAt)+"／状態："+(done?"完了":"未完了")+"<br>メモ："+esc(t.memo?t.memo.slice(0,80):"（なし）")+"<br>画像："+(t.images||[]).length+"枚／相手："+esc(who);
+}
+function renderDupView(plan){
+  const wrap=$("#dupList");
+  wrap.innerHTML=plan.dups.map((d,idx)=>`<div class="card" style="margin-bottom:12px"><div class="label">${esc(d.incoming.title)}</div><div class="cmp"><b>既存の話題</b><br>${summarizeTopic(d.existing,pid=>personName(pid))}</div><div class="cmp" style="margin-top:8px"><b>取り込む話題</b><br>${summarizeTopic(d.incoming,pid=>{const bp=plan.bPeople.find(p=>p.id===pid);return bp?bp.name:"（不明な相手）"})}</div><div class="choice-row" data-dup="${idx}"><button class="pill${d.choice==="keep"?" active":""}" data-choice="keep">既存を残す</button><button class="pill${d.choice==="use"?" active":""}" data-choice="use">取り込み側を使用</button><button class="pill${d.choice==="both"?" active":""}" data-choice="both">両方残す</button></div></div>`).join("");
+  wrap.querySelectorAll("[data-dup]").forEach(row=>{row.querySelectorAll("[data-choice]").forEach(b=>b.onclick=()=>{plan.dups[+row.dataset.dup].choice=b.dataset.choice;row.querySelectorAll(".pill").forEach(x=>x.classList.toggle("active",x===b))})});
+  show("dupView");
+}
+function handleBackupFile(file){
+  if(!file)return;
+  const reader=new FileReader();
+  reader.onload=()=>{
+    let data;try{data=JSON.parse(String(reader.result))}catch(e){toast("ファイルを読み取れませんでした",2600);return}
+    if(!data||!Array.isArray(data.topics)){toast("バックアップファイルの形式が違うようです",2600);return}
+    const plan=planImport(data);
+    if(!plan.adds.length&&!plan.dups.length){toast("取り込める話題がありませんでした",2600);return}
+    pendingImport=plan;
+    if(plan.dups.length)renderDupView(plan);else executeImport(plan);
+  };
+  reader.onerror=()=>toast("ファイルを読み取れませんでした",2600);
+  reader.readAsText(file);
+}
+function stripBullet(line){
+  let s=line.replace(/^\s+/,"");
+  s=s.replace(/^[・•●○◦▪▸□☐]\s*/,"");
+  s=s.replace(/^[-*+–—]\s+/,"");
+  s=s.replace(/^\d+[.、)]\s+/,"");
+  return s;
+}
+function importFromMemo(){
+  const titles=$("#memoPaste").value.split(/\r?\n/).filter(l=>l.trim()!=="").map(stripBullet).filter(s=>s!=="");
+  if(!titles.length){toast("取り込める行がありません");return}
+  const t=now();
+  const newItems=items.concat(titles.map(title=>({id:uid(),title,memo:"",url:"",images:[],recipients:[],createdAt:t,updatedAt:t,completed:false,completedAt:null})));
+  if(!writeAll(newItems,people)){toast("取り込めませんでした（容量不足の可能性があります）。既存データは変更されていません",3200);return}
+  items=newItems;$("#memoPaste").value="";
+  toast(titles.length+"件の話題を追加しました",2200);show("homeView");
+}
+$("#dataBtn").onclick=()=>show("dataView");
+$("#exportBtn").onclick=exportBackup;
+$("#importBtn").onclick=()=>$("#backupFile").click();
+$("#backupFile").onchange=e=>{handleBackupFile(e.target.files[0]);e.target.value=""};
+$("#memoImportBtn").onclick=importFromMemo;
+$("#dupApply").onclick=()=>{if(pendingImport)executeImport(pendingImport)};
+$("#dupCancel").onclick=()=>{pendingImport=null;show("homeView")};
+$("#backBtn").onclick=()=>{pendingImport=null;show("homeView")};
+
 renderFilterOptions();
 renderHome();
 })();
