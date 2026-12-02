@@ -22,7 +22,7 @@ button,input,textarea{font:inherit}button{border:0;background:none;color:inherit
 .item-main{min-width:0;flex:1;cursor:pointer}.title{font-size:16px;line-height:1.4;font-weight:520;overflow-wrap:anywhere}.meta{display:flex;gap:8px;align-items:center;margin-top:5px;color:var(--sub);font-size:12px}.memo-dot{width:4px;height:4px;background:#c7c7cc;border-radius:50%}
 .empty{text-align:center;padding:52px 20px;color:var(--sub)}
 .appver{text-align:center;color:var(--sub);font-size:11px;padding:12px 0 2px;opacity:.75}
-.block{width:100%;margin-top:10px}.hint{color:var(--sub);font-size:13px;line-height:1.6;margin:8px 0}.cmp{font-size:13px;color:var(--sub);line-height:1.7}.choice-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
+.block{width:100%;margin-top:10px}.hint{color:var(--sub);font-size:13px;line-height:1.6;margin:8px 0}.cmp{font-size:13px;color:var(--sub);line-height:1.7}.choice-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.prow{display:flex;align-items:center;gap:10px;padding:13px 14px;border-bottom:1px solid var(--line)}.prow:last-child{border-bottom:0}.prow .pname{flex:1;font-size:16px;min-width:0;overflow-wrap:anywhere}.pcount{color:var(--sub);font-size:12px;white-space:nowrap}.pill.danger{background:#ffe9e8;color:#ff3b30}.pd-topics{max-height:38vh;overflow:auto;font-size:15px;line-height:1.9;padding:4px 0}.primary.danger{background:#ff3b30}.empty strong{display:block;color:var(--text);font-size:17px;margin-bottom:6px}
 .fab{position:fixed;right:20px;bottom:calc(22px + env(safe-area-inset-bottom));z-index:10;width:58px;height:58px;border-radius:50%;background:var(--blue);color:#fff;font-size:34px;line-height:1;box-shadow:0 7px 24px rgba(0,122,255,.28);cursor:pointer;transition:transform .12s}.fab:active{transform:scale(.92)}
 .view{display:none}.view.active{display:block}.back{font-size:17px;color:var(--blue);cursor:pointer;padding:5px 0}
 .form-card{background:var(--card);border-radius:18px;overflow:hidden;margin-top:10px}.field{padding:16px;border-bottom:1px solid var(--line)}.field:last-child{border-bottom:0}.label{display:block;color:var(--sub);font-size:12px;margin-bottom:7px;font-weight:600}
@@ -72,6 +72,7 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
   <div class="appver"></div>
 </section>
 <section id="completedView" class="view">
+  <button class="back" id="toTopBtn" style="margin:2px 0 6px">← トップ</button>
   <div class="toolbar"><select class="filter-select personFilterSel" aria-label="話す相手で絞り込み"></select></div>
   <div class="section-title">完了済み</div>
   <div id="completedList" class="list"></div>
@@ -85,7 +86,7 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
       <div class="field"><label class="label" for="memoInput">メモ</label><textarea id="memoInput" maxlength="5000" placeholder="補足や話すときのポイント"></textarea></div>
       <div class="field"><label class="label" for="urlInput">URL</label><input id="urlInput" type="url" inputmode="url" autocomplete="url" placeholder="https://..."></div>
       <div class="field"><span class="label">画像</span><div id="formImages" class="img-grid"></div><div class="img-actions"><button type="button" class="pill" id="formPickPhoto">写真を選ぶ</button><button type="button" class="pill" id="formTakePhoto">カメラで撮る</button></div></div>
-      <div class="field"><span class="label">話す相手（複数選択可・未選択なら未設定）</span><div id="formRecipients"></div><div class="add-person-row"><input id="newPersonInput" maxlength="50" autocomplete="off" placeholder="相手の名前を追加"><button type="button" class="pill" id="addPersonBtn">追加</button></div></div>
+      <div class="field"><span class="label">話す相手（複数選択可・未選択なら未設定）</span><div id="formRecipients"></div><div class="add-person-row"><input id="newPersonInput" maxlength="50" autocomplete="off" placeholder="相手の名前を追加"><button type="button" class="pill" id="addPersonBtn">追加</button></div><button type="button" id="managePeopleBtn" class="back" style="font-size:14px;padding:4px 0 0">相手を管理する（削除など）</button></div>
     </div>
     <div class="actions"><button type="submit" class="primary">追加する</button><button type="button" class="secondary" id="cancelAdd">キャンセル</button></div>
   </form>
@@ -97,6 +98,9 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
 <button class="primary block" id="exportBtn">バックアップを書き出す</button>
 <button class="secondary block" id="importBtn">バックアップを読み込む</button>
 <p class="hint">読み込みは「既存データに追加」です。タイトルが同じ話題がある場合は、取り込む前に確認画面が出ます。</p>
+<div class="label" style="margin-top:22px">相手の管理</div>
+<p class="hint">人物の削除ができます。削除しても話題自体は残り、その人物との紐付けだけが解除されます。</p>
+<button class="secondary block" id="managePeopleBtn2">相手を管理する</button>
 <div class="label" style="margin-top:22px">メモ帳から取り込む</div>
 <p class="hint">メモ帳の文章を貼り付けると、1行を1つの話題として追加します。空行は無視し、行頭の箇条書き記号（・、□など）は取り除きます。文章そのものは変更しません。</p>
 <textarea id="memoPaste" rows="8" placeholder="ここにメモ帳の文章を貼り付け"></textarea>
@@ -107,6 +111,19 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
 <div id="dupList"></div>
 <div class="card"><button class="primary block" id="dupApply">この内容で取り込む</button><button class="secondary block" id="dupCancel">キャンセル</button></div>
 </section>
+<section id="peopleView" class="view">
+<div class="section-title">相手の管理</div>
+<div id="peopleList" class="list"></div>
+<p class="hint" style="margin-top:10px">人物を削除すると、その人物との紐付けだけが全ての話題から解除されます。話題自体は削除されません。</p>
+</section>
+<section id="personDelView" class="view"><div class="card">
+<div class="label" id="pdTitle"></div>
+<p class="hint" id="pdNote"></p>
+<div id="pdTopics" class="pd-topics"></div>
+<p class="hint">削除すると、上記の話題からこの人物との紐付けが解除されます。話題自体は削除されません。</p>
+<button class="primary danger block" id="pdDelete">削除する</button>
+<button class="secondary block" id="pdCancel">キャンセル</button>
+</div></section>
 </main>
 <button class="fab" id="fab" aria-label="話題を追加">＋</button>
 <input type="file" id="photoInput" accept="image/*" multiple hidden>
@@ -118,10 +135,10 @@ input,textarea{width:100%;border:0;outline:0;background:transparent;color:var(--
 <script>
 (()=>{"use strict";
 const KEY="talkListApp.items.v2";let items=load(),currentId=null;
-const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView","dataView","dupView"].map(id=>$("#"+id));
+const $=s=>document.querySelector(s),views=["homeView","completedView","addView","detailView","dataView","dupView","peopleView","personDelView"].map(id=>$("#"+id));
 function load(){try{const arr=JSON.parse(localStorage.getItem(KEY)||"[]");if(!Array.isArray(arr))return[];arr.forEach(i=>{if(!Array.isArray(i.images))i.images=[];if(!Array.isArray(i.recipients))i.recipients=[];i.recipients.forEach(r=>{r.completed=!!r.completed;if(r.completedAt===undefined)r.completedAt=null})});return arr}catch(e){return[]}}
 const PKEY="talkListApp.people.v1";
-const APP_VERSION="v14";
+const APP_VERSION="v15";
 function loadPeople(){try{const a=JSON.parse(localStorage.getItem(PKEY)||"[]");return Array.isArray(a)?a.filter(p=>p&&p.id&&p.name):[]}catch(e){return[]}}
 let people=loadPeople(),personFilter="all",formSelected=new Set();
 function savePeople(){try{localStorage.setItem(PKEY,JSON.stringify(people));return true}catch(e){toast("相手の保存に失敗しました",2600);return false}}
@@ -339,6 +356,47 @@ document.addEventListener("click",e=>{
   const row=e.target.closest(".item");
   if(row&&row.classList.contains("open")){closeRow(row);e.stopPropagation();e.preventDefault()}
 },true);
+
+
+// ===== People management / person delete =====
+let pendingPersonDelete=null;
+function linkedTopics(pid){return items.filter(i=>(i.recipients||[]).some(r=>r.personId===pid))}
+function renderPeople(){
+  const wrap=$("#peopleList");
+  if(!people.length){wrap.innerHTML=`<div class="empty">まだ相手が登録されていません</div>`;return}
+  wrap.innerHTML=people.map(p=>{const c=linkedTopics(p.id).length;return `<div class="prow"><span class="pname">${esc(p.name)}${p.hidden?` <span class="pcount">（非表示）</span>`:""}</span><span class="pcount">${c}件の話題</span><button class="pill danger" data-del-person="${p.id}">削除</button></div>`}).join("");
+  wrap.querySelectorAll("[data-del-person]").forEach(b=>b.onclick=()=>openPersonDelete(b.dataset.delPerson));
+}
+function openPersonDelete(pid){
+  const p=people.find(x=>x.id===pid);if(!p)return;
+  pendingPersonDelete=pid;
+  const linked=linkedTopics(pid);
+  $("#pdTitle").textContent=p.name+"を削除しますか？";
+  $("#pdNote").textContent=linked.length?"この人物が紐付いている話すこと（"+linked.length+"件）：":"この人物が紐付いている話すことはありません。";
+  $("#pdTopics").innerHTML=linked.map(i=>"・"+esc(i.title)).join("<br>");
+  show("personDelView");
+}
+function deletePerson(){
+  const pid=pendingPersonDelete;if(!pid)return;
+  const p=people.find(x=>x.id===pid);
+  if(!p){pendingPersonDelete=null;renderPeople();show("peopleView");return}
+  const snapI=JSON.stringify(items),snapP=JSON.stringify(people);
+  people=people.filter(x=>x.id!==pid);
+  items.forEach(i=>{if(i.recipients)i.recipients=i.recipients.filter(r=>r.personId!==pid)});
+  if(!writeAll(items,people)){items=JSON.parse(snapI);people=JSON.parse(snapP);toast("削除を保存できなかったため、元に戻しました",2800);return}
+  if(personFilter===pid)personFilter="all";
+  formSelected.delete(pid);
+  pendingPersonDelete=null;
+  toast(p.name+"を削除しました");
+  renderFilterOptions();renderPeople();show("peopleView");
+}
+function openPeopleView(){renderPeople();show("peopleView")}
+$("#managePeopleBtn").onclick=openPeopleView;
+$("#managePeopleBtn2").onclick=openPeopleView;
+$("#pdCancel").onclick=()=>{pendingPersonDelete=null;renderPeople();show("peopleView")};
+$("#pdDelete").onclick=deletePerson;
+$("#toTopBtn").onclick=()=>show("homeView");
+$("#backBtn").onclick=()=>{pendingImport=null;pendingPersonDelete=null;show("homeView")};
 
 renderFilterOptions();
 renderHome();
